@@ -12,6 +12,7 @@
 body{margin:0;background:#181333;color:#fff7ed;font:1rem/1.7 system-ui,sans-serif}
 #wait{max-width:30rem;margin:24vh auto;padding:1.5rem;text-align:center}
 #wait h1{color:#ffd477}
+#wait button{border:0;border-radius:2rem;background:#ffd477;padding:.8rem 1.5rem;color:#241437;font:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -26,10 +27,24 @@ async function start() {
   try {
     const rawKey = decode(fragment.replace(/-/g,'+').replace(/_/g,'/')+'=');
     const key = await crypto.subtle.importKey('raw',rawKey,'AES-GCM',false,['decrypt']);
-    const parts = await Promise.all(["v250-0.bin","v250-1.bin","v250-2.bin","v250-3.bin","v250-4.bin","v250-5.bin","v250-6.bin","v250-7.bin","v250-8.bin"].map(async name => {
-      const response = await fetch(name);
-      if (!response.ok) throw Error('download');
-      return response.arrayBuffer();
+    const files = ["v260-0.bin","v260-1.bin","v260-2.bin","v260-3.bin","v260-4.bin","v260-5.bin","v260-6.bin","v260-7.bin","v260-8.bin"];
+    let count=0, failed=false;
+    const parts = await Promise.all(files.map(async name => {
+      for (let attempt=0;attempt<3;attempt++){
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),12000);
+        try {
+          const response=await fetch(name,{signal:controller.signal,cache:attempt?'reload':'default'});
+          if(!response.ok)throw Error('download');
+          const bytes=await response.arrayBuffer();
+          if(!bytes.byteLength)throw Error('empty');
+          if(!failed)message.textContent='クイズを準備しています…　'+(++count)+' / '+files.length;
+          return bytes;
+        } catch(error) {
+          if(attempt===2){failed=true;throw error}
+          await new Promise(resolve=>setTimeout(resolve,450*(attempt+1)));
+        } finally {clearTimeout(timeout)}
+      }
     }));
     const payload = new Uint8Array(await new Blob(parts).arrayBuffer());
     const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.slice(0,12)},key,payload.slice(12));
@@ -41,13 +56,19 @@ async function start() {
     style.textContent = data['duel.css'];
     document.head.append(style);
     document.body.innerHTML = data.html.replace('home/duel-presenter.webp','data:image/webp;base64,'+data.image);
-    for (const file of ['duel_audio.js','duel_art.js','duel_prizes.js','duel_trivia.js','duel_extra.js','duel_news.js','duel_links.js','duel_figures.js','duel_deck.js','duel_story.js','duel_sagas.js','duel_scenery.js','duel_adventure.js','duel_learning.js','duel_fourth.js','duel_life.js','duel_show.js','duel_studio.js','duel_parent.js','duel_hub.js','duel.js']) {
+    for (const file of ['duel_audio.js','duel_art.js','duel_prizes.js','duel_trivia.js','duel_extra.js','duel_news.js','duel_links.js','duel_figures.js','duel_deck.js','duel_story.js','duel_sagas.js','duel_scenery.js','duel_buzzer.js','duel_encounters.js','duel_adventure.js','duel_learning.js','duel_fourth.js','duel_life.js','duel_show.js','duel_studio.js','duel_parent.js','duel_hub.js','duel.js']) {
       const script = document.createElement('script');
       script.textContent = data[file];
       document.body.append(script);
     }
   } catch (error) {
     message.textContent = error.name === 'OperationError' ? '共有されたリンクを最後までコピーして開いてください。' : '読み込めませんでした。最新のブラウザーで再読み込みしてください。';
+    if(error.name!=='OperationError'){
+      const retry=document.createElement('button');
+      retry.textContent='もう一度読み込む';
+      retry.onclick=()=>location.reload();
+      message.after(retry);
+    }
   }
 }
 start();
