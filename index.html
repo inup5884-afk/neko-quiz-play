@@ -27,7 +27,7 @@ async function start() {
   try {
     const rawKey = decode(fragment.replace(/-/g,'+').replace(/_/g,'/')+'=');
     const key = await crypto.subtle.importKey('raw',rawKey,'AES-GCM',false,['decrypt']);
-    const files = ["v280-0.bin","v280-1.bin","v280-2.bin","v280-3.bin","v280-4.bin","v280-5.bin","v280-6.bin","v280-7.bin","v280-8.bin"];
+    const files = ["v290-0.bin","v290-1.bin","v290-2.bin","v290-3.bin","v290-4.bin","v290-5.bin","v290-6.bin","v290-7.bin","v290-8.bin","v290-9.bin","v290-10.bin"];
     let count=0, failed=false;
     const parts = await Promise.all(files.map(async name => {
       for (let attempt=0;attempt<3;attempt++){
@@ -55,8 +55,8 @@ async function start() {
     const style = document.createElement('style');
     style.textContent = data['duel.css'];
     document.head.append(style);
-    document.body.innerHTML = data.html.replace('home/duel-presenter.webp','data:image/webp;base64,'+data.image);
-    for (const file of ['duel_audio.js','duel_art.js','duel_prizes.js','duel_trivia.js','duel_extra.js','duel_news.js','duel_links.js','duel_figures.js','duel_deck.js','duel_story.js','duel_sagas.js','duel_scenery.js','duel_buzzer.js','duel_encounters.js','duel_adventure.js','duel_learning.js','duel_fourth.js','duel_life.js','duel_checkpoint.js','duel_lookback.js','duel_show.js','duel_studio.js','duel_parent.js','duel_hub.js','duel.js']) {
+    document.body.innerHTML = data.html;
+    for (const file of ['duel_audio.js','duel_art.js','duel_prizes.js','duel_trivia.js','duel_extra.js','duel_news.js','duel_links.js','duel_figures.js','duel_deck.js','duel_story.js','duel_sagas.js','duel_scenery.js','duel_buzzer.js','duel_encounters.js','duel_adventure.js','duel_learning.js','duel_fourth.js','duel_life.js','duel_checkpoint.js','duel_lookback.js','duel_show.js','duel_studio.js','duel_parent.js','duel_hosts.js','duel_hub.js','duel.js']) {
       const script = document.createElement('script');
       script.textContent = data[file];
       document.body.append(script);
