@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#181333">
+<link rel="icon" href="data:,">
+<title>クイズ対決</title>
+<style>
+body{margin:0;background:#181333;color:#fff7ed;font:1rem/1.7 system-ui,sans-serif}
+#wait{max-width:30rem;margin:24vh auto;padding:1.5rem;text-align:center}
+#wait h1{color:#ffd477}
+</style>
+</head>
+<body>
+<main id="wait"><h1>クイズ対決</h1><p id="message">共有されたリンクを開いてください。</p></main>
+<script>
+async function start() {
+  const fragment = location.hash.slice(1);
+  if (!/^[a-zA-Z0-9_-]{43}$/.test(fragment)) return;
+  const message = document.getElementById('message');
+  message.textContent = 'クイズを準備しています…';
+  const decode = source => Uint8Array.from(atob(source), ch => ch.charCodeAt(0));
+  try {
+    const rawKey = decode(fragment.replace(/-/g,'+').replace(/_/g,'/')+'=');
+    const key = await crypto.subtle.importKey('raw',rawKey,'AES-GCM',false,['decrypt']);
+    const parts = await Promise.all(["data-0.bin","data-1.bin","data-2.bin","data-3.bin","data-4.bin"].map(async name => {
+      const response = await fetch(name);
+      if (!response.ok) throw Error('download');
+      return response.arrayBuffer();
+    }));
+    const payload = new Uint8Array(await new Blob(parts).arrayBuffer());
+    const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.slice(0,12)},key,payload.slice(12));
+    const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const data = await new Response(stream).json();
+    window.quizPacks = data.packs;
+    window.quizModel = URL.createObjectURL(new Blob([decode(data.model)],{type:'model/gltf-binary'}));
+    const style = document.createElement('style');
+    style.textContent = data['duel.css'];
+    document.head.append(style);
+    document.body.innerHTML = data.html.replace('home/duel-presenter.webp','data:image/webp;base64,'+data.image);
+    for (const file of ['vendor/three-frame.min.js','vendor/GLTFLoader.js','progress.js','cat_appearance.js','duel.js']) {
+      const script = document.createElement('script');
+      script.textContent = data[file];
+      document.body.append(script);
+    }
+  } catch (error) {
+    message.textContent = error.name === 'OperationError' ? '共有されたリンクを最後までコピーして開いてください。' : '読み込めませんでした。最新のブラウザーで再読み込みしてください。';
+  }
+}
+start();
+</script>
+</body>
+</html>
