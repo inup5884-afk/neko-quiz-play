@@ -26,7 +26,7 @@ async function start() {
   try {
     const rawKey = decode(fragment.replace(/-/g,'+').replace(/_/g,'/')+'=');
     const key = await crypto.subtle.importKey('raw',rawKey,'AES-GCM',false,['decrypt']);
-    const parts = await Promise.all(["sol1-0.bin","sol1-1.bin","sol1-2.bin","sol1-3.bin"].map(async name => {
+    const parts = await Promise.all(["menu-0.bin","menu-1.bin","menu-2.bin","menu-3.bin"].map(async name => {
       const response = await fetch(name);
       if (!response.ok) throw Error('download');
       return response.arrayBuffer();
