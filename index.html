@@ -26,7 +26,7 @@ async function start() {
   try {
     const rawKey = decode(fragment.replace(/-/g,'+').replace(/_/g,'/')+'=');
     const key = await crypto.subtle.importKey('raw',rawKey,'AES-GCM',false,['decrypt']);
-    const parts = await Promise.all(["data-0.bin","data-1.bin","data-2.bin","data-3.bin","data-4.bin"].map(async name => {
+    const parts = await Promise.all(["round20-0.bin","round20-1.bin","round20-2.bin","round20-3.bin","round20-4.bin"].map(async name => {
       const response = await fetch(name);
       if (!response.ok) throw Error('download');
       return response.arrayBuffer();
@@ -41,7 +41,7 @@ async function start() {
     style.textContent = data['duel.css'];
     document.head.append(style);
     document.body.innerHTML = data.html.replace('home/duel-presenter.webp','data:image/webp;base64,'+data.image);
-    for (const file of ['vendor/three-frame.min.js','vendor/GLTFLoader.js','progress.js','cat_appearance.js','duel.js']) {
+    for (const file of ['vendor/three-frame.min.js','vendor/GLTFLoader.js','progress.js','cat_appearance.js','duel_audio.js','duel.js']) {
       const script = document.createElement('script');
       script.textContent = data[file];
       document.body.append(script);
